@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  username      String   @unique
+  email         String   @unique
+  password      String
+  role          Role     @default(VIEWER)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  contents      Content[]
+  activityLogs  ActivityLog[]
+
+  @@map("users")
+}
+
+model Content {
+  id          Int          @id @default(autoincrement())
+  title       String
+  body        String
+  status      ContentStatus @default(DRAFT)
+  category    String?
+  tags        String[]
+  authorId    Int
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  author      User         @relation(fields: [authorId], references: [id])
+  media       Media[]
+
+  @@map("contents")
+}
+
+model Media {
+  id          Int      @id @default(autoincrement())
+  filename    String
+  url         String
+  mimeType    String?
+  fileSize    Int
+  contentId   Int?
+  createdAt   DateTime @default(now())
+
+  content     Content?  @relation(fields: [contentId], references: [id])
+
+  @@map("media")
+}
+
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  action      String
+  details     Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model Setting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}
